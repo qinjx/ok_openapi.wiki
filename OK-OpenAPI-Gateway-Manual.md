@@ -478,3 +478,57 @@ api.ok.com/gw/jsonp
 
 ## 4.5 Captcha
 图片验证码，考虑异步预先生成图片，而不是客户端请求才生成
+
+# 5 代码示例
+## 5.1 API定义
+存储在数据库中，这里显示的是数据库取出来然后JSON编码的结果
+
+	{
+		id: "1008",
+		catId: "3",
+		name: "ops.meta.repo.add",
+		version: "1.0",
+		deprecated: "0",
+		signatureTtl: "60",
+		maxQps: "0",
+		saveErrorDetail: "1",
+		sharedSpoId: "6",
+		serviceProtocol: "local_php",
+		serviceProtocolOption: {
+		className: "Ops\Lib\Service\Meta\RepoService",
+			methodName: "createRepo"
+		},
+		sessionOption: "CHECK_USER_LOGIN"
+	}
+## 5.2 客户端调用
+
+    angular.module 'app.controllers'
+
+    .controller 'OpsMetaRepoAddCtrl', ($scope, $location, ApiService) ->
+      $scope.saveRepo = (repo) ->
+        ApiService.callApi
+          api:
+            name: "ops.meta.repo.add"
+            version: "1.0"
+          params: $scope.repo
+          successCallBack: (data) ->
+            $location.path("/ops_meta/repo_detail").search("id", data)
+
+## 5.3 服务端
+
+    /**
+     * @param Repo $repo
+     * @return ServiceResultDO data: int
+     */
+    public function createRepo(Repo $repo)
+    {
+        if (Repo::findUniqueByUK(["name" => $repo->getName()])) {
+            return new FailureResultDO(new MetaErrorEnum(MetaErrorEnum::REPO_NAME_ALREADY_EXISTS));
+        }
+
+        if ($repo->create()) {
+            return new SuccessResultDO($repo->getId());
+        } else {
+            return new FailureResultDO(new CommonErrorEnum(CommonErrorEnum::INTERNAL_SERVER_ERROR));
+        }
+    }
